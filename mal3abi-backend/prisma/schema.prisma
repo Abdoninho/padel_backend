@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  admin
+  manager
+  player
+}
+
+enum SportType {
+  PADEL
+  TENNIS
+  FOOTBALL
+}
+
+enum CourtStatus {
+  active
+  inactive
+  maintenance
+}
+
+model User {
+  id        String   @id @default(uuid())
+  firstName String
+  lastName  String
+  email     String   @unique
+  phone     String?
+  isActive  Boolean  @default(true)
+  password  String
+  role      UserRole @default(player)
+
+  businessName     String?
+  license          String?
+  subscriptionPlan String?
+
+  courts    Court[] @relation("ManagerCourts")  // ✅
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Court {
+  id            String      @id @default(cuid())
+
+  // bilingual required
+  nameAr        String
+  nameEn        String
+
+  sportType     SportType   @default(PADEL)
+
+  descriptionAr String?
+  descriptionEn String?
+
+  cityAr        String
+  cityEn        String
+
+  addressAr     String
+  addressEn     String
+
+  detailedAddressAr String?
+  detailedAddressEn String?
+
+  // location (optional for now)
+  lat           Float?
+  lng           Float?
+
+  // prices
+  priceDay      Decimal     @db.Decimal(10, 2)
+  priceNight    Decimal     @db.Decimal(10, 2)
+
+  // images urls from Cloudinary
+  images        String[]    @default([])
+
+  status        CourtStatus @default(active)
+
+  openTime      String
+  closeTime     String
+
+  // ownership
+  managerId     String
+  manager       User        @relation("ManagerCourts", fields: [managerId], references: [id])
+  @@index([managerId])
+
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
